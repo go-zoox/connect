@@ -1,12 +1,12 @@
 package service
 
 import (
-	"strings"
 	"sync"
 
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/oauth2"
 	oc "github.com/go-zoox/oauth2/create"
+	"github.com/go-zoox/oauth2/doreamon"
 )
 
 // oauth2Configs is connect's own provider registry.
@@ -45,67 +45,46 @@ func GetOAuth2Config(provider string) (*oauth2.Config, error) {
 	return oauth2.Get(provider)
 }
 
-// defaultDoreamonScope is the default scope of the doreamon (哆啦A梦) oauth2 provider,
-// it keeps the same value as github.com/go-zoox/oauth2/doreamon.
-const defaultDoreamonScope = "openid email profile"
-
-// Doreamon endpoints on the login site, they are relative to the configured base url.
-const (
-	doreamonAuthorizePath = "/v2/authorize"
-	doreamonTokenPath     = "/token"
-	doreamonUserInfoPath  = "/user"
-	doreamonLogoutPath    = "/v2/logout"
-	doreamonRegisterPath  = "/register"
-)
+// doreamonVersion is the doreamon api version connect talks to, it selects the
+// /v2/authorize and /v2/logout endpoints of the login site.
+const doreamonVersion = "v2"
 
 // BuildOAuth2Config builds the effective oauth2 client config for a provider entry.
 //
 // For doreamon (哆啦A梦) the login site endpoints are derived from the base url
-// (config.AuthOAuth2.BaseURL, default: config.DefaultDoreamonBaseURL), everything else
-// (attribute names, scope) keeps the same values as github.com/go-zoox/oauth2/doreamon.
+// (config.AuthOAuth2.BaseURL, default: config.DefaultDoreamonBaseURL) by
+// github.com/go-zoox/oauth2/doreamon.NewConfig, so the upstream library stays the
+// single source of truth for endpoints, attribute names and the default scope.
 // For other providers the config is passed through as is, so the provider specific
 // implementation of github.com/go-zoox/oauth2/create is still used.
-func BuildOAuth2Config(cfg *config.AuthOAuth2) *oauth2.Config {
-	clientCfg := &oauth2.Config{
-		Name:         cfg.Name,
+func BuildOAuth2Config(cfg *config.AuthOAuth2) (*oauth2.Config, error) {
+	if cfg.Name != "doreamon" {
+		return &oauth2.Config{
+			Name:         cfg.Name,
+			ClientID:     cfg.ClientID,
+			ClientSecret: cfg.ClientSecret,
+			RedirectURI:  cfg.RedirectURI,
+			Scope:        cfg.Scope,
+		}, nil
+	}
+
+	clientCfg, err := doreamon.NewConfig(&doreamon.DoreamonConfig{
+		BaseURL:      cfg.BaseURL,
+		Version:      doreamonVersion,
 		ClientID:     cfg.ClientID,
 		ClientSecret: cfg.ClientSecret,
 		RedirectURI:  cfg.RedirectURI,
 		Scope:        cfg.Scope,
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	if cfg.Name != "doreamon" {
-		return clientCfg
-	}
+	// keep the provider name used as the registry key (the upstream config names the
+	// provider "哆啦A梦", while connect resolves providers by their config name).
+	clientCfg.Name = cfg.Name
 
-	baseURL := strings.TrimRight(strings.TrimSpace(cfg.BaseURL), "/")
-	if baseURL == "" {
-		baseURL = config.DefaultDoreamonBaseURL
-	}
-
-	clientCfg.AuthURL = baseURL + doreamonAuthorizePath
-	clientCfg.TokenURL = baseURL + doreamonTokenPath
-	clientCfg.UserInfoURL = baseURL + doreamonUserInfoPath
-	clientCfg.LogoutURL = baseURL + doreamonLogoutPath
-	clientCfg.RegisterURL = baseURL + doreamonRegisterPath
-
-	if clientCfg.Scope == "" {
-		clientCfg.Scope = defaultDoreamonScope
-	}
-
-	// same attribute names as github.com/go-zoox/oauth2/doreamon
-	clientCfg.AccessTokenAttributeName = "access_token"
-	clientCfg.RefreshTokenAttributeName = "refresh_token"
-	clientCfg.ExpiresInAttributeName = "expires_in"
-	clientCfg.TokenTypeAttributeName = "token_type"
-	clientCfg.EmailAttributeName = "email"
-	clientCfg.IDAttributeName = "email"
-	clientCfg.NicknameAttributeName = "nickname"
-	clientCfg.AvatarAttributeName = "avatar"
-	clientCfg.PermissionsAttributeName = "permissions"
-	clientCfg.GroupsAttributeName = "groups"
-
-	return clientCfg
+	return clientCfg, nil
 }
 
 // CreateOAuth2Client creates an oauth2 client from an effective oauth2 config.

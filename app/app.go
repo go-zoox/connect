@@ -64,7 +64,11 @@ func (e *Connect) registerOauth2() {
 	for _, cfg := range e.cfg.OAuth2 {
 		// BuildOAuth2Config resolves the effective endpoints, e.g. the doreamon login site
 		// base url (config.AuthOAuth2.BaseURL / DOREAMON_BASE_URL).
-		clientCfg := service.BuildOAuth2Config(&cfg)
+		clientCfg, err := service.BuildOAuth2Config(&cfg)
+		if err != nil {
+			e.core.Logger().Warnf("oauth2 provider(%s) config is invalid, skipped: %s", cfg.Name, err)
+			continue
+		}
 
 		// connect resolves providers from its own registry (the last setup wins); the upstream
 		// oauth2 registry is process global and refuses duplicates, so a second setup in the

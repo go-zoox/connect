@@ -56,13 +56,16 @@ func newFakeDoreamonLoginServer(t *testing.T) *fakeDoreamonLoginServer {
 func TestOAuth2_CustomDoreamonBaseURL(t *testing.T) {
 	login := newFakeDoreamonLoginServer(t)
 
-	loginConfig := service.BuildOAuth2Config(&config.AuthOAuth2{
+	loginConfig, err := service.BuildOAuth2Config(&config.AuthOAuth2{
 		Name:         "doreamon",
 		ClientID:     "client-id",
 		ClientSecret: "client-secret",
 		RedirectURI:  "https://connect.example.com/login/doreamon/callback",
 		BaseURL:      login.URL,
 	})
+	if err != nil {
+		t.Fatalf("unexpected BuildOAuth2Config error: %v", err)
+	}
 	oauth2.Register("doreamon", loginConfig)
 
 	cfg := &config.Config{Auth: config.Auth{Mode: "oauth2", Provider: "doreamon"}}

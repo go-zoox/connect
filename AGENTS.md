@@ -131,6 +131,7 @@ Default `go test ./...` still runs unit + router tests; tagged tests are skipped
 - `app/service/oauth2.go`: `BuildOAuth2Config` derives `/v2/authorize`, `/token`, `/user`, `/v2/logout`, `/register` from the base url and builds a complete generic `oauth2.Config` (incl. `IDAttributeName=email`, scope `openid email profile`); `CreateOAuth2Client` uses `oauth2.New` when explicit urls exist and falls back to `oauth2/create` for other providers; `GetOAuth2Client(provider)` is now the single resolution point used by `app/middleware/oauth2.go` (login/callback/logout/register) and `app/service/user.go` (refresh token).
 - QR device login (`app/api/core/qrcode`) follows `cfg.DoreamonBaseURL()` instead of the hardcoded const, so `{base}/api/qrcode/device/uuid|status|token` moves together with the login site.
 - `app/app.go` fails fast: `handle()` runs `cfg.ValidateAuthOAuth2()` and returns `config validation failed: ...`; `registerOauth2()` registers via `service.BuildOAuth2Config`.
+- Single source of truth (2026-12-02 follow-up, connect v1.21.1): `service.BuildOAuth2Config` no longer derives the doreamon endpoints itself — it calls `doreamon.NewConfig` from `github.com/go-zoox/oauth2` v1.10.0 (same derivation upstream) and only keeps the provider name as the registry key; the builder now returns `(*oauth2.Config, error)` and `registerOauth2` logs a warning and skips an entry it cannot build.
 
 #### Pitfalls found
 

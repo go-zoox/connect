@@ -22,9 +22,21 @@ func doreamonAuthConfig(baseURL string) *config.AuthOAuth2 {
 	}
 }
 
+// mustBuildOAuth2Config asserts BuildOAuth2Config succeeds and returns the effective config.
+func mustBuildOAuth2Config(t *testing.T, cfg *config.AuthOAuth2) *oauth2.Config {
+	t.Helper()
+
+	clientCfg, err := service.BuildOAuth2Config(cfg)
+	if err != nil {
+		t.Fatalf("unexpected BuildOAuth2Config error: %v", err)
+	}
+
+	return clientCfg
+}
+
 // Default behavior must stay identical to the legacy hardcoded doreamon provider.
 func TestBuildOAuth2Config_DoreamonDefaultKeepsLegacyEndpoints(t *testing.T) {
-	cfg := service.BuildOAuth2Config(doreamonAuthConfig(""))
+	cfg := mustBuildOAuth2Config(t, doreamonAuthConfig(""))
 
 	if cfg.AuthURL != legacyDoreamonBaseURL+"/v2/authorize" {
 		t.Fatalf("AuthURL = %q", cfg.AuthURL)
@@ -49,8 +61,19 @@ func TestBuildOAuth2Config_DoreamonDefaultKeepsLegacyEndpoints(t *testing.T) {
 	}
 }
 
+func TestBuildOAuth2Config_DoreamonInvalidBaseURL(t *testing.T) {
+	cfg, err := service.BuildOAuth2Config(doreamonAuthConfig("login.yss.example.com"))
+	if err == nil {
+		t.Fatalf("expected an error for an invalid base url, got config: %+v", cfg)
+	}
+
+	if !strings.Contains(err.Error(), "scheme must be http or https") {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
 func TestBuildOAuth2Config_DoreamonCustomBaseURL(t *testing.T) {
-	cfg := service.BuildOAuth2Config(doreamonAuthConfig("https://login.yss.example.com/"))
+	cfg := mustBuildOAuth2Config(t, doreamonAuthConfig("https://login.yss.example.com/"))
 
 	want := map[string]string{
 		"AuthURL":     "https://login.yss.example.com/v2/authorize",
@@ -74,7 +97,7 @@ func TestBuildOAuth2Config_DoreamonCustomBaseURL(t *testing.T) {
 }
 
 func TestCreateOAuth2Client_DoreamonURLs(t *testing.T) {
-	client, err := service.CreateOAuth2Client(service.BuildOAuth2Config(doreamonAuthConfig("https://login.yss.example.com")))
+	client, err := service.CreateOAuth2Client(mustBuildOAuth2Config(t, doreamonAuthConfig("https://login.yss.example.com")))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -120,7 +143,7 @@ func TestCreateOAuth2Client_DoreamonDefaultMatchesLegacyProvider(t *testing.T) {
 		t.Fatalf("legacy provider error: %v", err)
 	}
 
-	client, err := service.CreateOAuth2Client(service.BuildOAuth2Config(doreamonAuthConfig("")))
+	client, err := service.CreateOAuth2Client(mustBuildOAuth2Config(t, doreamonAuthConfig("")))
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -167,7 +190,7 @@ func TestCreateOAuth2Client_FallsBackToProviderFactory(t *testing.T) {
 }
 
 func TestGetOAuth2Client_ByProvider(t *testing.T) {
-	oauth2.Register("doreamon-custom-test", service.BuildOAuth2Config(doreamonAuthConfig("https://login.yss.example.com")))
+	oauth2.Register("doreamon-custom-test", mustBuildOAuth2Config(t, doreamonAuthConfig("https://login.yss.example.com")))
 
 	client, err := service.GetOAuth2Client("doreamon-custom-test")
 	if err != nil {
@@ -187,7 +210,7 @@ func TestGetOAuth2Client_ByProvider(t *testing.T) {
 func TestRegisterOAuth2Config_LastSetupWins(t *testing.T) {
 	provider := "doreamon-registry-test"
 
-	first := service.BuildOAuth2Config(doreamonAuthConfig("https://login-first.example.com"))
+	first := mustBuildOAuth2Config(t, doreamonAuthConfig("https://login-first.example.com"))
 	first.Name = provider
 	service.RegisterOAuth2Config(first)
 
@@ -199,7 +222,7 @@ func TestRegisterOAuth2Config_LastSetupWins(t *testing.T) {
 		t.Fatalf("auth url after first registration: want %q, got %q", want, got.AuthURL)
 	}
 
-	second := service.BuildOAuth2Config(doreamonAuthConfig("https://login-second.example.com"))
+	second := mustBuildOAuth2Config(t, doreamonAuthConfig("https://login-second.example.com"))
 	second.Name = provider
 	service.RegisterOAuth2Config(second)
 
