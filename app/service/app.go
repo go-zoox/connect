@@ -6,7 +6,6 @@ import (
 
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/fetch"
-	"github.com/go-zoox/oauth2"
 	"github.com/go-zoox/zoox"
 )
 
@@ -44,7 +43,7 @@ func GetApp(ctx *zoox.Context, cfg *config.Config, provider string, token string
 		return app, 200, nil
 	}
 
-	clientCfg, err := oauth2.Get(provider)
+	clientCfg, err := GetOAuth2Config(provider)
 	if err != nil {
 		return nil, 500, err
 	}

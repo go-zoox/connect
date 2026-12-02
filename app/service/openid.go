@@ -7,7 +7,6 @@ import (
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/fetch"
 	"github.com/go-zoox/logger"
-	"github.com/go-zoox/oauth2"
 	"github.com/go-zoox/zoox"
 )
 
@@ -43,7 +42,7 @@ func GetOpenID(ctx *zoox.Context, cfg *config.Config, provider string, email str
 		return "", statusCode, fmt.Errorf("oauth2 provider is missing")
 	}
 
-	clientCfg, err := oauth2.Get(oauth2Provider)
+	clientCfg, err := GetOAuth2Config(oauth2Provider)
 	if err != nil {
 		statusCode = 500
 		return "", statusCode, err

@@ -121,3 +121,34 @@ Default `go test ./...` still runs unit + router tests; tagged tests are skipped
 
 - Only remote failures are negative-cached (`fetch` error, non-200, unmarshal error). A local `oauth2.Get(provider)` error stays uncached: it is instant and caching it could hide a provider registered later.
 - When probing a live gateway, `/api/permissions` returning 401 makes the handler call `service.DelToken(ctx)` and invalidate that session — do not reuse a real browser session for repeated probes of that endpoint.
+
+### 2026-12-02 - Configurable 哆啦A梦 login site base url (`DOREAMON_BASE_URL`)
+
+#### What worked
+
+- One new optional setting drives the **whole** doreamon login flow: `oauth2[].base_url` in YAML or `DOREAMON_BASE_URL` (env wins; also `connect doreamon --base-url`). Default stays the legacy `https://login.zcorky.com`, so unset behavior is byte-identical.
+- `app/config`: `AuthOAuth2.BaseURL`, `NormalizeBaseURL` (absolute http/https, trims trailing `/`, rejects query/fragment/userinfo), `ValidateAuthOAuth2` (base_url is doreamon-only), `Config.DoreamonBaseURL()`; `ApplyDefault` applies the env var to every `doreamon` entry and normalizes all entries.
+- `app/service/oauth2.go`: `BuildOAuth2Config` derives `/v2/authorize`, `/token`, `/user`, `/v2/logout`, `/register` from the base url and builds a complete generic `oauth2.Config` (incl. `IDAttributeName=email`, scope `openid email profile`); `CreateOAuth2Client` uses `oauth2.New` when explicit urls exist and falls back to `oauth2/create` for other providers; `GetOAuth2Client(provider)` is now the single resolution point used by `app/middleware/oauth2.go` (login/callback/logout/register) and `app/service/user.go` (refresh token).
+- QR device login (`app/api/core/qrcode`) follows `cfg.DoreamonBaseURL()` instead of the hardcoded const, so `{base}/api/qrcode/device/uuid|status|token` moves together with the login site.
+- `app/app.go` fails fast: `handle()` runs `cfg.ValidateAuthOAuth2()` and returns `config validation failed: ...`; `registerOauth2()` registers via `service.BuildOAuth2Config`.
+
+#### Pitfalls found
+
+- `oauth2/create.Create` ignores URL fields for `doreamon` and rebuilds the hardcoded provider, so registering a config with a custom base url needs `oauth2.New` + a full `oauth2.Config`; `oauth2.New` returns an error (sometimes panic in older paths) when AuthURL/TokenURL/UserInfoURL/RedirectURI/ClientID/ClientSecret are empty.
+- `oauth2.Register` is a **process-global** registry keyed by provider name and errors on duplicates (callers ignore it), so a second `Connect.Setup` in the same process kept the endpoints of the first registration. **Fixed**: connect now has its own provider registry — `service.RegisterOAuth2Config` / `service.GetOAuth2Config` (`app/service/oauth2.go`), filled by `app/app.go` `registerOauth2` and used by `GetOAuth2Client`, `service/{app,users,permissions,menu,openid}.go` and the login-provider metadata API; the upstream `oauth2.Register` call is kept best effort for external readers. A later setup now wins, and tests no longer need unique provider names just to vary endpoints (still useful to avoid cross-test coupling).
+- `OAuth2` middleware needs a real `httptest.NewServer` (session cookie round trips) — `httptest.NewRecorder()` is not enough; use a cookie jar and `CheckRedirect: http.ErrUseLastResponse` to assert the 302 `Location`.
+- Docs: `conf/config.yml.example` keeps the legacy single `oauth2:` mapping (no per-provider list), so `base_url` is documented only in `conf/config.oauth.yml.example` / `conf/config.full.example`.
+
+#### Tests added
+
+- `app/config/auth_test.go`: defaults, env-over-yaml precedence, trim/normalize table, `ValidateAuthOAuth2` table.
+- `app/service/oauth2_test.go`: default urls equal the legacy `oauth2/doreamon` provider output (authorize/logout/register url parity), custom-base url derivation, provider-factory fallback.
+- `app/middleware/oauth2_test.go`: e2e against a fake login site — `/login/doreamon` redirect, callback token+user exchange, session token, `/logout/doreamon`, `/register/doreamon`.
+- `app/api/core/qrcode/qrcode_test.go`: the three device endpoints hit `{base}/api/qrcode/device/*`.
+- `app/app_test.go`: `Setup` rejects an invalid base url and accepts a valid one.
+- `app/service/oauth2_test.go`: `TestRegisterOAuth2Config_LastSetupWins` locks the "later setup wins" behavior of connect's registry.
+- `app/connect_doreamon_e2e_test.go` (build tag `integration`): the end-to-end layer.
+  - `TestIntegration_DoreamonBaseURL_LoginFlow`: real YAML file -> `config.Load` -> `DOREAMON_BASE_URL` override -> `Connect.Setup` -> real `httptest` gateway. Asserts the `/login/doreamon` redirect (base url, client_id, escaped redirect_uri, scope, state), the callback code exchange and userinfo call against a fake login site (`/token` form + `/user` Authorization header), the resulting session (`GET /api/user` 200 with the local user), the qrcode device API (`/api/_/qrcode/device/uuid`), and the logout/register redirects.
+  - `TestIntegration_DoreamonBaseURL_Process`: builds `./cmd/connect` and runs `connect doreamon` as a real process three times — `DOREAMON_BASE_URL` env, `--base-url` flag, and neither (asserts the legacy `https://login.zcorky.com` default). Skipped with `-short`.
+  - Run just this layer: `go test -tags=integration -run 'TestIntegration_DoreamonBaseURL' -v ./app/`.
+  - Pitfall: `/v2/logout` and `/register` are **browser hops** — connect only builds the redirect, so a fake login site never receives them; assert the `Location`, not the site's received path list.

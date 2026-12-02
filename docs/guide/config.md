@@ -100,8 +100,19 @@ http(s)://<connect-host>:<port>/login/<name>/callback
 | `client_id` / `client_secret` | IdP 发放的凭证 |
 | `redirect_uri` | 必须与 IdP 控制台注册完全一致 |
 | `scope` | 可选；依 IdP 要求填写（如 Slack 逗号分隔 scope） |
+| `base_url` | 仅 **`doreamon`** 支持；哆啦A梦登录站地址（如 `https://login.yss.example.com`），可选，默认 `https://login.zcorky.com`；可被 **`DOREAMON_BASE_URL`** 覆盖 |
 
 可同时配置多条（例如同时声明 `doreamon` 与 `slack`，再通过 **`auth.provider`** 选用当前生效的一条）。
+
+::: tip `base_url` 只影响登录站
+它只改变登录站端点：授权 `{base}/v2/authorize`、token `{base}/token`、用户信息 `{base}/user`、登出 `{base}/v2/logout`、注册 `{base}/register`，以及二维码登录的 `/api/qrcode/device/uuid|status|token`。Doreamon 后端服务（`api.zcorky.com/oauth/app`、`/user`、`/menus`、`/permissions` 等）**不变**——新域名只是登录站的前置域名（例如满足企业微信域名要求）。
+:::
+
+`base_url` 必须是以 `http://` 或 `https://` 开头的绝对地址（含 host；不能带 query、fragment、user-info；末尾 `/` 会被去掉）。**`DOREAMON_BASE_URL`** 设置后覆盖 `oauth2[].base_url`，两者都为空时回落到 `https://login.zcorky.com`（与旧行为一致）。给非 `doreamon` 的 provider 配 `base_url` 或地址非法时启动直接失败：
+
+```txt
+config validation failed: oauth2 provider(doreamon): invalid base_url(...)
+```
 
 ---
 
@@ -422,6 +433,7 @@ services:
 | `LOG_LEVEL` | 日志 |
 | `UPSTREAM` | 单上游 URL |
 | `FRONTEND` / `BACKEND` | 前后端 URL |
+| `DOREAMON_BASE_URL` | 哆啦A梦登录站 base URL（覆盖 `oauth2[].base_url`，默认 `https://login.zcorky.com`；等价 `connect doreamon --base-url`） |
 | `AUTH_*` | 认证模式、忽略路径等 |
 | `BUILT_IN_APIS_*` | 内置 API 路径前缀 |
 

@@ -13,6 +13,7 @@ import (
 	"github.com/go-zoox/connect/app/admin/bootstrap"
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/connect/app/router"
+	"github.com/go-zoox/connect/app/service"
 	"github.com/go-zoox/core-utils/fmt"
 	"github.com/go-zoox/debug"
 	"github.com/go-zoox/oauth2"
@@ -61,12 +62,18 @@ func (e *Connect) registerLoading() {
 
 func (e *Connect) registerOauth2() {
 	for _, cfg := range e.cfg.OAuth2 {
-		oauth2.Register(cfg.Name, &oauth2.Config{
-			ClientID:     cfg.ClientID,
-			ClientSecret: cfg.ClientSecret,
-			Scope:        cfg.Scope,
-			RedirectURI:  cfg.RedirectURI,
-		})
+		// BuildOAuth2Config resolves the effective endpoints, e.g. the doreamon login site
+		// base url (config.AuthOAuth2.BaseURL / DOREAMON_BASE_URL).
+		clientCfg := service.BuildOAuth2Config(&cfg)
+
+		// connect resolves providers from its own registry (the last setup wins); the upstream
+		// oauth2 registry is process global and refuses duplicates, so a second setup in the
+		// same process would otherwise keep the stale endpoints. Registering there is best
+		// effort only, kept for code paths outside connect that still read it.
+		service.RegisterOAuth2Config(clientCfg)
+		if err := oauth2.Register(cfg.Name, clientCfg); err != nil {
+			e.core.Logger().Debugf("oauth2 provider(%s) already registered upstream, connect registry takes precedence: %s", cfg.Name, err)
+		}
 	}
 }
 
@@ -75,6 +82,10 @@ func (e *Connect) handle(cfg *config.Config) error {
 	cfg.ApplyDefault()
 
 	if err := cfg.ValidateAdmin(); err != nil {
+		return stdfmt.Errorf("config validation failed: %w", err)
+	}
+
+	if err := cfg.ValidateAuthOAuth2(); err != nil {
 		return stdfmt.Errorf("config validation failed: %w", err)
 	}
 

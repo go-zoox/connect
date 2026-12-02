@@ -69,6 +69,7 @@ export UPSTREAM=https://httpbin.zcorky.com
 export CLIENT_ID=<YOUR_DOREAMON_CLIENT_ID>
 export CLIENT_SECRET=<YOUR_DOREAMON_CLIENT_SECRET>
 export REDIRECT_URI=http://127.0.0.1:8080/login/doreamon/callback
+export DOREAMON_BASE_URL=https://login.yss.example.com # optional, default: https://login.zcorky.com
 
 connect doreamon
 ```
@@ -115,6 +116,7 @@ services:
       CLIENT_ID: <YOUR_DOREAMON_CLIENT_ID>
       CLIENT_SECRET: <YOUR_DOREAMON_CLIENT_SECRET>
       REDIRECT_URI: http://127.0.0.1:8080/login/doreamon/callback
+      DOREAMON_BASE_URL: https://login.yss.example.com # 可选，默认 https://login.zcorky.com
 ```
 
 2. 启动容器：

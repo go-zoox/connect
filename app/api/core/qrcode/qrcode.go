@@ -10,13 +10,16 @@ import (
 	apiUser "github.com/go-zoox/connect/app/api/core/user"
 )
 
-// QRCodeServer ...
+// QRCodeServer is the legacy default doreamon (哆啦A梦) login site base url.
+//
+// Deprecated: use config.Config.DoreamonBaseURL() instead, the qrcode endpoints follow
+// the configured login site base url (oauth2[].base_url / DOREAMON_BASE_URL).
 const QRCodeServer = "https://login.zcorky.com"
 
 // GenerateDeviceUUID ...
 func GenerateDeviceUUID(cfg *config.Config) zoox.HandlerFunc {
 	return func(ctx *zoox.Context) {
-		response, err := fetch.Get(fmt.Sprintf("%s/api/qrcode/device/uuid", QRCodeServer), &fetch.Config{
+		response, err := fetch.Get(fmt.Sprintf("%s/api/qrcode/device/uuid", cfg.DoreamonBaseURL()), &fetch.Config{
 			Headers: fetch.Headers{
 				"x-real-ip":       ctx.Get("x-forwarded-for"),
 				"x-forwarded-for": ctx.Get("x-forwarded-for"),
@@ -48,7 +51,7 @@ func GenerateDeviceUUID(cfg *config.Config) zoox.HandlerFunc {
 // GetDeviceStatus ...
 func GetDeviceStatus(cfg *config.Config) zoox.HandlerFunc {
 	return func(ctx *zoox.Context) {
-		response, err := fetch.Get(fmt.Sprintf("%s/api/qrcode/device/status", QRCodeServer), &fetch.Config{
+		response, err := fetch.Get(fmt.Sprintf("%s/api/qrcode/device/status", cfg.DoreamonBaseURL()), &fetch.Config{
 			Headers: fetch.Headers{
 				"x-real-ip":       ctx.Get("x-forwarded-for"),
 				"x-forwarded-for": ctx.Get("x-forwarded-for"),
@@ -136,7 +139,7 @@ func GetDeviceToken(cfg *config.Config) zoox.HandlerFunc {
 			return
 		}
 
-		response, err := fetch.Post(fmt.Sprintf("%s/api/qrcode/device/token", QRCodeServer), &fetch.Config{
+		response, err := fetch.Post(fmt.Sprintf("%s/api/qrcode/device/token", cfg.DoreamonBaseURL()), &fetch.Config{
 			Headers: fetch.Headers{
 				"x-real-ip":       ctx.Get("x-forwarded-for"),
 				"x-forwarded-for": ctx.Get("x-forwarded-for"),

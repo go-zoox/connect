@@ -8,7 +8,6 @@ import (
 
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/fetch"
-	"github.com/go-zoox/oauth2"
 	"github.com/go-zoox/zoox"
 )
 
@@ -35,7 +34,7 @@ func GetUsers(ctx *zoox.Context, cfg *config.Config, provider string, token stri
 		return nil, 0, statusCode, errors.New("unsupport in local mode")
 	}
 
-	clientCfg, err := oauth2.Get(provider)
+	clientCfg, err := GetOAuth2Config(provider)
 	if err != nil {
 		statusCode = 500
 		return nil, 0, statusCode, err

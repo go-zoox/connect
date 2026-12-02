@@ -7,7 +7,6 @@ import (
 
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/fetch"
-	"github.com/go-zoox/oauth2"
 	"github.com/go-zoox/zoox"
 )
 
@@ -64,7 +63,7 @@ func GetPermission(ctx *zoox.Context, cfg *config.Config, provider string, token
 		return permissions, statusCode, nil
 	}
 
-	clientCfg, err := oauth2.Get(provider)
+	clientCfg, err := GetOAuth2Config(provider)
 	if err != nil {
 		statusCode := 500
 		return nil, statusCode, err

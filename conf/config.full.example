@@ -17,6 +17,8 @@ oauth2:
     client_id: <CLIENT_ID>
     client_secret: <CLIENT_SECRET>
     redirect_uri: http://127.0.0.1:8080/login/doreamon/callback
+    # doreamon login site base url, optional, default: https://login.zcorky.com
+    # base_url: https://login.zcorky.com
 
 password:
   mode: local # service | local, default: local

@@ -47,6 +47,11 @@ func Doreamon() *cli.Command {
 				EnvVars: []string{"REDIRECT_URI"},
 			},
 			&cli.StringFlag{
+				Name:    "base-url",
+				Usage:   "Doreamon (哆啦A梦) login site base url, default: https://login.zcorky.com",
+				EnvVars: []string{"DOREAMON_BASE_URL"},
+			},
+			&cli.StringFlag{
 				Name:    "frontend",
 				Usage:   "frontend service",
 				EnvVars: []string{"FRONTEND"},
@@ -87,6 +92,7 @@ func Doreamon() *cli.Command {
 				ClientID:      c.String("client-id"),
 				ClientSecret:  c.String("client-secret"),
 				RedirectURI:   c.String("redirect-uri"),
+				BaseURL:       c.String("base-url"),
 				Frontend:      c.String("frontend"),
 				Backend:       c.String("backend"),
 				Upstream:      c.String("upstream"),

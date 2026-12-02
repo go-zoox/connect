@@ -64,6 +64,20 @@ func (c *Config) ApplyDefault() {
 		c.Auth.IsIgnoreWhenHeaderAuthorizationFound = true
 	}
 
+	// doreamon (哆啦A梦) login site base url, e.g. https://login.yss.example.com
+	if os.Getenv("DOREAMON_BASE_URL") != "" {
+		for i := range c.OAuth2 {
+			if c.OAuth2[i].Name == "doreamon" {
+				c.OAuth2[i].BaseURL = os.Getenv("DOREAMON_BASE_URL")
+			}
+		}
+	}
+
+	// normalize oauth2 base urls, trailing slashes are trimmed
+	for i := range c.OAuth2 {
+		c.OAuth2[i].BaseURL = strings.TrimRight(strings.TrimSpace(c.OAuth2[i].BaseURL), "/")
+	}
+
 	if c.Frontend.Host == "" && os.Getenv("FRONTEND") != "" {
 		v := fixUpstream(os.Getenv("FRONTEND"))
 		u, err := url.Parse(v)

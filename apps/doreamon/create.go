@@ -18,9 +18,11 @@ type Config struct {
 	ClientID      string
 	ClientSecret  string
 	RedirectURI   string
-	Frontend      string
-	Backend       string
-	Upstream      string
+	// BaseURL is the doreamon (哆啦A梦) login site base url, default: https://login.zcorky.com
+	BaseURL  string
+	Frontend string
+	Backend  string
+	Upstream string
 	//
 	BackendPrefix                 string
 	BackendIsDisablePrefixRewrite bool
@@ -66,6 +68,7 @@ func Create(cfg *Config) (*config.Config, error) {
 			ClientID:     cfg.ClientID,
 			ClientSecret: cfg.ClientSecret,
 			RedirectURI:  cfg.RedirectURI,
+			BaseURL:      cfg.BaseURL,
 		},
 	}
 

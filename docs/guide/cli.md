@@ -65,6 +65,7 @@ GitHub / 飞书场景可在 YAML 中配置 **`auth.allow_usernames`**，仅允�
 | `CLIENT_ID` | OAuth2 Client ID |
 | `CLIENT_SECRET` | OAuth2 Client Secret |
 | `REDIRECT_URI` | 必须与 IdP 注册一致，且含正确回调路径 |
+| `DOREAMON_BASE_URL` | 仅 `doreamon` 模式：哆啦A梦登录站点基地址（默认 `https://login.zcorky.com`；等价于 `connect doreamon --base-url`，只改登录站点，不改 `api.zcorky.com` 后端服务） |
 
 ### 内置 API 路径前缀
 

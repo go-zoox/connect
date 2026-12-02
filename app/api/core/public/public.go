@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/go-zoox/connect/app/config"
-	"github.com/go-zoox/oauth2"
+	"github.com/go-zoox/connect/app/service"
 	"github.com/go-zoox/zoox"
 )
 
@@ -26,7 +26,7 @@ func GetLoginProviderMetedata(c *config.Config) func(ctx *zoox.Context) {
 			return
 		}
 
-		cfg, err := oauth2.Get(provider)
+		cfg, err := service.GetOAuth2Config(provider)
 		if err != nil {
 			ctx.JSON(404, zoox.H{
 				"code":    404,

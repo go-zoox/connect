@@ -9,7 +9,6 @@ import (
 	"github.com/go-zoox/connect/app/service"
 	"github.com/go-zoox/logger"
 	"github.com/go-zoox/oauth2"
-	oc "github.com/go-zoox/oauth2/create"
 	"github.com/go-zoox/random"
 	"github.com/go-zoox/zoox"
 )
@@ -25,26 +24,22 @@ func OAuth2(cfg *config.Config) zoox.HandlerFunc {
 		// login => /login/:provider
 		if loginRegExp.MatchString(ctx.Path) {
 			provider := loginRegExp.FindStringSubmatch(ctx.Path)[1]
-			if clientCfg, err := oauth2.Get(provider); err != nil {
-				panic(fmt.Errorf("failed to get oauth2 client config with provider(%s): %s", provider, err))
-			} else {
-				client, err := oc.Create(clientCfg.Name, clientCfg)
-				if err != nil {
-					panic(fmt.Errorf("failed to create oauth2 client with provider(%s): %s", provider, err))
-				}
-
-				service.SetProvider(ctx, cfg, provider)
-				state := random.String(8)
-				ctx.Session().Set("oauth2_state", state)
-
-				logger.Infof("[oauth2:start] provider(%s) - state(%s) - from(%s)", provider, state, ctx.Session().Get("from"))
-
-				client.Authorize(state, func(loginURL string) {
-					logger.Infof("[oauth2:authorize] url: %s", loginURL)
-
-					ctx.Redirect(loginURL)
-				})
+			client, err := service.GetOAuth2Client(provider)
+			if err != nil {
+				panic(fmt.Errorf("failed to create oauth2 client with provider(%s): %s", provider, err))
 			}
+
+			service.SetProvider(ctx, cfg, provider)
+			state := random.String(8)
+			ctx.Session().Set("oauth2_state", state)
+
+			logger.Infof("[oauth2:start] provider(%s) - state(%s) - from(%s)", provider, state, ctx.Session().Get("from"))
+
+			client.Authorize(state, func(loginURL string) {
+				logger.Infof("[oauth2:authorize] url: %s", loginURL)
+
+				ctx.Redirect(loginURL)
+			})
 			return
 		}
 
@@ -65,14 +60,9 @@ func OAuth2(cfg *config.Config) zoox.HandlerFunc {
 				return
 			}
 
-			if clientCfg, err := oauth2.Get(provider); err != nil {
-				panic(fmt.Errorf("failed to get oauth2 client config with provider(%s): %s", provider, err))
+			if client, err := service.GetOAuth2Client(provider); err != nil {
+				panic(fmt.Errorf("failed to create oauth2 client with provider(%s): %s", provider, err))
 			} else {
-				client, err := oc.Create(clientCfg.Name, clientCfg)
-				if err != nil {
-					panic(fmt.Errorf("failed to create oauth2 client with provider(%s): %s", provider, err))
-				}
-
 				service.SetProvider(ctx, cfg, provider)
 
 				client.Callback(code, state, func(user *oauth2.User, token *oauth2.Token, err error) {
@@ -149,12 +139,7 @@ func OAuth2(cfg *config.Config) zoox.HandlerFunc {
 				return
 			}
 
-			clientCfg, err := oauth2.Get(provider)
-			if err != nil {
-				panic(err)
-			}
-
-			client, err := oc.Create(clientCfg.Name, clientCfg)
+			client, err := service.GetOAuth2Client(provider)
 			if err != nil {
 				panic(err)
 			}
@@ -182,14 +167,9 @@ func OAuth2(cfg *config.Config) zoox.HandlerFunc {
 		// register => /register/:provider
 		if registerRegExp.MatchString(ctx.Path) {
 			provider := registerRegExp.FindStringSubmatch(ctx.Path)[1]
-			if clientCfg, err := oauth2.Get(provider); err != nil {
+			if client, err := service.GetOAuth2Client(provider); err != nil {
 				panic(err)
 			} else {
-				client, err := oc.Create(clientCfg.Name, clientCfg)
-				if err != nil {
-					panic(err)
-				}
-
 				client.Register(func(registerURL string) {
 					ur, err := url.Parse(registerURL)
 					if err != nil {
