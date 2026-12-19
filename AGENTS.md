@@ -153,3 +153,16 @@ Default `go test ./...` still runs unit + router tests; tagged tests are skipped
   - `TestIntegration_DoreamonBaseURL_Process`: builds `./cmd/connect` and runs `connect doreamon` as a real process three times — `DOREAMON_BASE_URL` env, `--base-url` flag, and neither (asserts the legacy `https://login.zcorky.com` default). Skipped with `-short`.
   - Run just this layer: `go test -tags=integration -run 'TestIntegration_DoreamonBaseURL' -v ./app/`.
   - Pitfall: `/v2/logout` and `/register` are **browser hops** — connect only builds the redirect, so a fake login site never receives them; assert the `Location`, not the site's received path list.
+
+### 2026-12-19 - Path-level auth passthrough for self-authenticated upstreams
+
+#### What worked
+
+- New optional config `auth.passthrough_paths` / `AUTH_PASSTHROUGH_PATHS` (regex, empty by default) marks paths that must bypass Connect completely while preserving the original `Authorization` header. Intended for endpoints that validate their own bearer token, such as an MCP server.
+- The Auth middleware skips login for matching paths; every forwarding path (upstream fallback, frontend+backend backend proxy and `routes` with `backend.secret_key`) checks the same matcher before reading a Connect token or injecting `X-Connect-Token`. Existing `AUTH_IGNORE_PATHS` semantics stay unchanged, so `is_ignore_paths_disabled` does not disable passthrough.
+- Tests: `app/config/auth_test.go` covers env parsing; `app/router/router_auth_passthrough_test.go` covers upstream mode, backend mode, custom routes, exact matching, optional-auth compatibility and the authorization header round trip.
+
+#### Pitfalls
+
+- `AUTH_IGNORE_PATHS` only allows anonymous access when no Connect token can be read; a request carrying its own bearer token is still validated by Connect. Do not use `AUTH_IS_IGNORE_WHEN_HEADER_AUTHORIZATION_FOUND` as a path-level substitute because it bypasses auth globally.
+- The passthrough paths are security-sensitive: the upstream must authenticate matching requests. Do not add Connect's own login, admin, built-in API or static paths to the list.

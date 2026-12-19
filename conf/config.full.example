@@ -30,6 +30,10 @@ password:
 auth:
   mode: oauth2        # password | oauth2, default: oauth2
   provider: doreamon  # default: doreamon
+  # Path regexes that completely bypass Connect auth and keep their original Authorization
+  # header for the upstream (the upstream must authenticate them), e.g. an MCP endpoint.
+  # passthrough_paths:
+  #   - ^/api/mcp$
 
 services:
   app:

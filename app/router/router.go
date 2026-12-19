@@ -14,6 +14,7 @@ import (
 	"github.com/go-zoox/connect/app/config"
 	"github.com/go-zoox/connect/app/middleware"
 	"github.com/go-zoox/connect/app/service"
+	"github.com/go-zoox/connect/app/utils"
 	"github.com/go-zoox/headers"
 	"github.com/go-zoox/jwt"
 	"github.com/go-zoox/proxy/utils/rewriter"
@@ -36,6 +37,7 @@ import (
 
 // New ...
 func New(app *zoox.Application, cfg *config.Config) {
+	isPassthroughAuthoriedMatcher := utils.CreatePathMatcher(cfg.Auth.PassthroughPaths)
 	// manifest
 	app.Get("/api/_/built_in_apis", func(ctx *zoox.Context) {
 		ctx.JSON(http.StatusOK, cfg.BuiltInAPIs)
@@ -111,7 +113,7 @@ func New(app *zoox.Application, cfg *config.Config) {
 			cfgX.OnRequestWithContext = func(ctx *zoox.Context) error {
 				// app.Logger().Infof("[api][ms] %s => %s (secret_key: %s)", route.Path, route.Backend.String(), route.Backend.SecretKey)
 
-				if route.Backend.SecretKey != "" {
+				if route.Backend.SecretKey != "" && !isPassthroughAuthoriedMatcher.Match(ctx.Path) {
 					signer := jwt.New(route.Backend.SecretKey)
 
 					token := service.GetToken(ctx)
@@ -167,6 +169,12 @@ func New(app *zoox.Application, cfg *config.Config) {
 
 		up := upstream.New(cfg)
 		app.Fallback(func(ctx *zoox.Context) {
+			if isPassthroughAuthoriedMatcher.Match(ctx.Path) {
+				ctx.Request.Header.Set(headers.XRequestID, ctx.RequestID())
+				up.Handle(ctx)
+				return
+			}
+
 			if cfg.Auth.IsIgnoreWhenHeaderAuthorizationFound {
 				if ctx.Header().Get(headers.Authorization) != "" {
 					up.Handle(ctx)
@@ -250,6 +258,12 @@ func New(app *zoox.Application, cfg *config.Config) {
 	api.Any(
 		"/*",
 		func(ctx *zoox.Context) {
+			if isPassthroughAuthoriedMatcher.Match(ctx.Path) {
+				ctx.Request.Header.Set(headers.XRequestID, ctx.RequestID())
+				ctx.Next()
+				return
+			}
+
 			// // ignore auth
 			// isIgnoreAuthoried := ctx.State().Get("@@ignore_auth")
 			// if isIgnoreAuthoried != nil {

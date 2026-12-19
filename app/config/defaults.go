@@ -56,6 +56,10 @@ func (c *Config) ApplyDefault() {
 		c.Auth.IgnorePaths = append(c.Auth.IgnorePaths, strings.Split(os.Getenv("AUTH_IGNORE_PATHS"), ",")...)
 	}
 
+	if os.Getenv("AUTH_PASSTHROUGH_PATHS") != "" {
+		c.Auth.PassthroughPaths = append(c.Auth.PassthroughPaths, strings.Split(os.Getenv("AUTH_PASSTHROUGH_PATHS"), ",")...)
+	}
+
 	if os.Getenv("AUTH_IS_IGNORE_PATHS_DISABLED") == "true" {
 		c.Auth.IsIgnorePathsDisabled = true
 	}

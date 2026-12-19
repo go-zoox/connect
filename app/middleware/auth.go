@@ -16,6 +16,7 @@ import (
 
 // Auth ...
 func Auth(cfg *config.Config) zoox.HandlerFunc {
+	isPassthroughAuthoriedMatcher := utils.CreatePathMatcher(cfg.Auth.PassthroughPaths)
 	isIgnoreAuthoriedMatcher := utils.CreateIsPathIgnoreAuthoriedMatcher(func(opt *utils.CreateIsPathIgnoreAuthoriedMatcherOption) {
 		opt.Excludes = append([]string{
 			// "^/api/login$",
@@ -30,6 +31,11 @@ func Auth(cfg *config.Config) zoox.HandlerFunc {
 	})
 
 	return func(ctx *zoox.Context) {
+		if isPassthroughAuthoriedMatcher.Match(ctx.Path) {
+			ctx.Next()
+			return
+		}
+
 		if !cfg.Auth.IsIgnorePathsDisabled {
 			if isIgnoreAuthoriedMatcher.Match(ctx.Path) {
 				ctx.State().Set("@@ignore_auth", true)

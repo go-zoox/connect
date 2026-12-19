@@ -157,3 +157,17 @@ func TestValidateAuthOAuth2(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthPassthroughPathsFromEnv(t *testing.T) {
+	t.Setenv("AUTH_PASSTHROUGH_PATHS", "^/api/mcp$,^/custom/auth$")
+
+	c := &Config{}
+	c.ApplyDefault()
+
+	if len(c.Auth.PassthroughPaths) != 2 {
+		t.Fatalf("passthrough paths = %v, want 2 entries", c.Auth.PassthroughPaths)
+	}
+	if c.Auth.PassthroughPaths[0] != "^/api/mcp$" || c.Auth.PassthroughPaths[1] != "^/custom/auth$" {
+		t.Fatalf("passthrough paths = %v", c.Auth.PassthroughPaths)
+	}
+}

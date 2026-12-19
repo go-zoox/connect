@@ -26,6 +26,17 @@ type Auth struct {
 	//
 	IsIgnorePathsDisabled bool `config:"is_ignore_paths_disabled"`
 
+	// PassthroughPaths are regex patterns for paths that must bypass Connect
+	// authentication completely while preserving the original request headers.
+	// The matching request is forwarded without login, session lookup, Connect
+	// token extraction or X-Connect-Token injection. The upstream is responsible
+	// for authenticating the request, for example an MCP endpoint with its own
+	// Authorization bearer token.
+	//
+	// Unlike IgnorePaths, a matching path is not authenticated even when the
+	// request carries a Connect token. This is independent of IsIgnorePathsDisabled.
+	PassthroughPaths []string `config:"passthrough_paths"`
+
 	// IsIgnoreWhenHeaderAuthorizationFound ignores auth when header authorization found
 	IsIgnoreWhenHeaderAuthorizationFound bool `config:"is_ignore_when_header_authorization_found"`
 

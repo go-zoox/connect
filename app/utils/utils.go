@@ -82,9 +82,13 @@ func CreateIsPathIgnoreAuthoriedMatcher(opts ...func(opt *CreateIsPathIgnoreAuth
 	}
 
 	excludes := append(DefaultIgnoreAuthoriedPaths, opt.Excludes...)
+	return CreatePathMatcher(excludes)
+}
 
+// CreatePathMatcher creates a cached regex path matcher for the given patterns.
+func CreatePathMatcher(patterns []string) IsPathIgnoreAuthoriedMatcher {
 	excludesRe := []*regexp.Regexp{}
-	for _, exclude := range excludes {
+	for _, exclude := range patterns {
 		excludesRe = append(excludesRe, regexp.MustCompile(exclude))
 	}
 

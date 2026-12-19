@@ -77,12 +77,33 @@ YAML 键名必须是 **`protocol`**，不要使用 `scheme`。
 |------|------|
 | `mode` | `oauth2`、`password`、`none`、`openid` 等 |
 | `provider` | 使用哪一条 **`oauth2[].name`**（例如 `doreamon`、`github`、`feishu`、`slack`） |
-| `ignore_paths` | 不需要登录的路径前缀列表 |
+| `ignore_paths` | 路径正则列表；未携带 Connect 令牌时可以直接访问 |
 | `is_ignore_paths_disabled` | 为 `true` 时忽略上述列表（全部需登录） |
-| `is_ignore_when_header_authorization_found` | 已有 `Authorization` 头时可跳过部分鉴权逻辑 |
+| `passthrough_paths` | 路径正则列表；完全跳过 Connect 登录与令牌解析，`Authorization` 原样传给上游（见下文） |
+| `is_ignore_when_header_authorization_found` | 已有 `Authorization` 头时跳过 Connect 鉴权（全局生效，慎用） |
 | `allow_usernames` | 仅允许列表中的用户名登录（如收紧 GitHub 登录用户） |
 
-可被 **`AUTH_MODE`**、**`AUTH_PROVIDER`**、**`AUTH_IGNORE_PATHS`** 等覆盖。
+可被 **`AUTH_MODE`**、**`AUTH_PROVIDER`**、**`AUTH_IGNORE_PATHS`**、**`AUTH_PASSTHROUGH_PATHS`** 等覆盖。
+
+### 自带 `Authorization` 的端点（例如 MCP）
+
+`ignore_paths` 表示“没有 Connect 令牌时不需要登录”；如果调用方仍带了 `Authorization`，Connect 会把它当作自己的令牌继续校验，因此不适合由上游自行校验 Bearer Token 的端点。
+
+这类端点应使用 `passthrough_paths`：
+
+```yaml
+auth:
+  passthrough_paths:
+    - '^/api/mcp$'
+```
+
+或环境变量：
+
+```bash
+AUTH_PASSTHROUGH_PATHS='^/api/mcp$'
+```
+
+命中的请求不会进入 Connect 的登录、会话、令牌读取或 `X-Connect-Token` 签发流程，原始 `Authorization` 头会直接传给上游。**上游必须自行校验该令牌**。路径按正则匹配，建议使用 `^...$` 精确匹配；不要把 Connect 内置 API、登录路径或静态资源写入此列表。该配置独立于 `ignore_paths` 与 `is_ignore_paths_disabled`。
 
 ---
 

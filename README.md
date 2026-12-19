@@ -52,6 +52,18 @@ Detailed docs:
 - Implementation report: `docs/builtin-admin-report.md`
 - Agent workflow / experience: `AGENTS.md`
 
+## Auth passthrough paths
+
+Use `auth.passthrough_paths` (or the comma-separated `AUTH_PASSTHROUGH_PATHS` environment variable) when an upstream endpoint handles its own `Authorization` token, such as an MCP server:
+
+```yaml
+auth:
+  passthrough_paths:
+    - '^/api/mcp$'
+```
+
+Matching requests skip Connect login and token parsing; the original `Authorization` header is forwarded unchanged. The upstream must validate the token itself. Patterns are regular expressions; use `^...$` for an exact path. `ignore_paths` keeps its existing optional-auth behavior and is not the right option for self-authenticated endpoints.
+
 ## Quick Start
 
 ### Using Command Line

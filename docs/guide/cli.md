@@ -50,9 +50,10 @@
 |------|------|
 | `AUTH_MODE` | 如 `oauth2`、`password`、`none` |
 | `AUTH_PROVIDER` | OAuth2 时的 provider，如 `doreamon`、`github`、`feishu` |
-| `AUTH_IGNORE_PATHS` | 逗号分隔的路径前缀，可跳过鉴权 |
+| `AUTH_IGNORE_PATHS` | 逗号分隔的路径正则；未携带 Connect 令牌时匿名放行 |
+| `AUTH_PASSTHROUGH_PATHS` | 逗号分隔的路径正则；完全跳过 Connect 鉴权与令牌解析，保留原始 `Authorization` 交给上游自行校验 |
 | `AUTH_IS_IGNORE_PATHS_DISABLED` | `true` 时不使用忽略列表 |
-| `AUTH_IS_IGNORE_WHEN_HEADER_AUTHORIZATION_FOUND` | 请求头带 Authorization 时可跳过部分逻辑 |
+| `AUTH_IS_IGNORE_WHEN_HEADER_AUTHORIZATION_FOUND` | 请求头带 Authorization 时跳过 Connect 鉴权（全局生效，慎用） |
 
 GitHub / 飞书场景可在 YAML 中配置 **`auth.allow_usernames`**，仅允许列表中的用户登录同名账户（环境变量以当前版本 `connect` 的 `defaults` 为准，优先使用 `connect serve -c` + YAML）。
 
